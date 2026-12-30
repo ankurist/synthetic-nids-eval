@@ -2,9 +2,9 @@
 
 Code, per-seed results and figure sources accompanying the paper of the same title.
 
-The study evaluates whether synthetic tabular data from four generators (SMOTE, a Gaussian
-copula, CTGAN and TVAE) improves network intrusion detection on CIC-IDS2017 and UNSW-NB15,
-under a protocol that removes exact duplicates and train–test overlaps before splitting,
+The study evaluates whether synthetic tabular data from five generators (SMOTE, a Gaussian
+copula, CTGAN, TVAE and TabDDPM) improves network intrusion detection on CIC-IDS2017,
+UNSW-NB15 and NSL-KDD (tuned CTGAN/TVAE and TabDDPM on the last two only), under a protocol that removes exact duplicates and train–test overlaps before splitting,
 fits all preprocessing on training rows only and scores every detector on real test data.
 Training regimes separate generator quality from data provenance:
 
@@ -21,19 +21,24 @@ Training regimes separate generator quality from data provenance:
 ## Repository structure
 
 ```
-ids_data.py          acquisition, inspection, cleaning, locked splits (SHA-256 manifests)
-ids_eval.py          shared preprocessing and metrics; real-only baseline
-ids_synth.py         per-class generators (SMOTE, Gaussian copula, CTGAN, TVAE)
-ids_regimes.py       training regimes R0-R3 and the real-versus-synthetic probe
-ids_fidelity.py      fidelity (KS, Wasserstein, correlation gap) and replication metrics
-ids_extra.py         controls: RMIX, provenance test, tuned thresholds, class weights, MLP,
-                     bootstrap over test rows, label-conflict floor
-ids_analysis.py      summary tables and diagnostic figures
-reproduce_tables.py  regenerates every table and figure data set of the paper from results/
-results/             per-seed results, dataset cards and split manifests (both datasets)
-tables/              output of reproduce_tables.py
-figures/             draw.io sources of Figs. 1-4
-tests/               end-to-end tests on small synthetic CSV files
+ids_data.py            acquisition, inspection, cleaning, locked splits (SHA-256 manifests)
+ids_eval.py            shared preprocessing and metrics; real-only baseline
+ids_synth.py           per-class generators (SMOTE, Gaussian copula, CTGAN, TVAE)
+ids_tuning.py          hyperparameter settings, validation-only selection, tuned generation
+ids_diffusion.py       TabDDPM wrapper around the diffusion core in vendor/tab_ddpm/ (MIT)
+ids_regimes.py         training regimes R0-R3 and the real-versus-synthetic probe
+ids_fidelity.py        fidelity (KS, Wasserstein, correlation gap) and replication metrics
+ids_extra.py           RMIX, provenance test, tuned thresholds, class weights, MLP, bootstrap
+ids_classweight.py     class-weighted real-only baseline
+ids_analysis.py        summary tables and diagnostic figures
+prepare_nsl_kdd.py     adds column names to the official NSL-KDD text files
+reproduce_tables.py    rebuilds the base-generator tables from results/
+reproduce_revision.py  rebuilds the augmentation-versus-duplication statistics from results_revision/
+results/               main study (GPU): per-seed results, dataset cards, split manifests
+results_revision/      tuned generators, TabDDPM, NSL-KDD (CPU): results, tuning scores, timings
+tables/                output of the two reproduce scripts
+figures/               draw.io sources of the figures of the first paper version
+tests/                 end-to-end tests on small synthetic CSV files
 ```
 
 ## Installation
@@ -47,26 +52,29 @@ pip install -r requirements.txt          # add -r requirements-dev.txt for the t
 PyTorch and `ctgan` are needed only for CTGAN and TVAE. A GPU is optional; XGBoost uses one
 when `--xgb_gpu` is passed.
 
-## Reproducing the paper's tables (no training required)
+## Reproducing the results (no training required)
 
 ```
 python reproduce_tables.py --results results --out tables
+python reproduce_revision.py
 ```
 
-| Paper | Output file |
+| Paper | Source |
 |---|---|
-| Table 1 (cleaning flow) | `table1_cleaning_flow.csv` |
-| Table 3 (per-class supports, F1, replication) | `table3_per_class.csv` |
-| Table 4 (operating point and ranking) | `table4_operating_point.csv` |
-| Fig. 2 (regime effects) | `fig2_regime_effects.csv` |
-| Table 5 (provenance controls) | `table5_provenance.csv` |
-| Table 6 (default vs tuned thresholds) | `table6_thresholds.csv` |
-| Table 7 (augmentation vs duplication) | `table7_augmentation_unsw.csv`, `table7_equivalence_cic.csv` |
-| Fig. 3 (augmentation levels) | `fig3_augmentation_levels.csv` |
-| Table 8 (fidelity, replication, rank agreement) | `table8_fidelity_replication.csv`, `table8_rank_agreement.csv` |
-| Fig. 4 (KS vs utility) | `fig4_ks_vs_utility.csv` |
-| Robustness checks (Sect. 4.7) | `robustness_training_length.csv`, `robustness_chronological_split.csv` |
-| Summary statistics in the text | `summary.txt` |
+| Table I (cleaning flow) | `tables/table1_cleaning_flow.csv`; NSL-KDD: `results_revision/nsl_kdd/dataset_card.json` |
+| Table III (per-class supports, F1, SMOTE replication) | `tables/table3_per_class.csv` |
+| Table IV and Fig. 2 (augmentation versus duplication) | `tables/augmentation_stats.csv` |
+| Table V (tuning and training cost) | `results_revision/tune_*.csv`, `log_*.csv`, `time_fast.csv` |
+| Table VI (operating point and ranking) | `tables/table4_operating_point.csv` |
+| Fig. 3 (class-replacement effects) | `tables/fig2_regime_effects.csv` |
+| Table VII (provenance controls) | `tables/table5_provenance.csv`; tuned: `results_revision/unsw_nb15/` |
+| Table VIII (default versus tuned threshold) | `tables/table6_thresholds.csv` |
+| Table IX and Fig. 4 (fidelity, replication) | `tables/table8_*.csv`, `tables/fig4_ks_vs_utility.csv`; tuned: `results_revision/unsw_nb15/` |
+| Robustness checks | `tables/robustness_*.csv` |
+| Base augmentation levels (25, 50, 100%) | `tables/fig3_augmentation_levels.csv` |
+| Summary statistics | `tables/summary.txt` |
+
+The class-replacement test with tuned CTGAN was not run.
 
 Equivalence to duplication is tested with two one-sided t-tests at a margin of ±0.01
 macro-F1; paired comparisons are Holm-adjusted within each family of eight
@@ -116,20 +124,7 @@ needed) and check that `reproduce_tables.py` regenerates the paper's summary sta
 MIT (see `LICENSE`). The datasets remain subject to their providers' terms of use, which
 require citing the papers listed on their pages.
 
-## Tuned generators, TabDDPM and NSL-KDD
+## Note on hardware
 
-| File | Content |
-|---|---|
-| `ids_tuning.py` | declared hyperparameter settings, validation-only selection, generation with a chosen setting |
-| `ids_diffusion.py` | TabDDPM wrapper around the authors' diffusion core in `vendor/tab_ddpm/` (MIT licence) |
-| `ids_classweight.py` | class-weighted real-only baseline |
-| `prepare_nsl_kdd.py` | adds column names to the official NSL-KDD text files |
-| `reproduce_revision.py` | rebuilds the augmentation statistics from `results_revision/` |
-| `results_revision/` | per-seed results, tuning scores and generation times (CPU runs) |
-
-```
-python reproduce_revision.py
-```
-
-These runs used a CPU. Compare rows only with other rows from the same machine: XGBoost multi-class
-scores differ slightly from the GPU results in `results/`.
+The runs in `results_revision/` used a CPU. Compare rows only with other rows from the same
+machine: XGBoost multi-class scores differ slightly from the GPU results in `results/`.
