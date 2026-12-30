@@ -163,6 +163,34 @@ SPECS = {
 }
 
 
+_NSL = {
+    "DoS": "back land neptune pod smurf teardrop apache2 udpstorm processtable mailbomb worm",
+    "Probe": "satan ipsweep nmap portsweep mscan saint",
+    "R2L": "guess_passwd ftp_write imap phf multihop warezmaster warezclient spy xlock xsnoop snmpguess "
+    "snmpgetattack httptunnel sendmail named",
+    "U2R": "buffer_overflow loadmodule rootkit perl sqlattack xterm ps",
+}
+_NSL_MAP = {name: fam for fam, names in _NSL.items() for name in names.split()} | {"normal": "Benign"}
+
+
+def map_nsl(label: str) -> str:
+    key = label.strip().lower()
+    if key not in _NSL_MAP:
+        raise ValueError(f"NSL-KDD: unmapped label {label!r}")
+    return _NSL_MAP[key]
+
+
+SPECS["nsl_kdd"] = dict(
+    label_col="class",
+    mapper=map_nsl,
+    cat_cols=["protocol_type", "service", "flag"],
+    drop=["difficulty"],
+    time_col=None,
+    official_split=True,
+    caps=None,
+)
+
+
 def get_spec(dataset: str, args=None) -> dict:
     if dataset in SPECS and not (args and getattr(args, "label_col", None)):
         spec = dict(SPECS[dataset])

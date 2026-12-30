@@ -115,3 +115,21 @@ needed) and check that `reproduce_tables.py` regenerates the paper's summary sta
 
 MIT (see `LICENSE`). The datasets remain subject to their providers' terms of use, which
 require citing the papers listed on their pages.
+
+## Tuned generators, TabDDPM and NSL-KDD
+
+| File | Content |
+|---|---|
+| `ids_tuning.py` | declared hyperparameter settings, validation-only selection, generation with a chosen setting |
+| `ids_diffusion.py` | TabDDPM wrapper around the authors' diffusion core in `vendor/tab_ddpm/` (MIT licence) |
+| `ids_classweight.py` | class-weighted real-only baseline |
+| `prepare_nsl_kdd.py` | adds column names to the official NSL-KDD text files |
+| `reproduce_revision.py` | rebuilds the augmentation statistics from `results_revision/` |
+| `results_revision/` | per-seed results, tuning scores and generation times (CPU runs) |
+
+```
+python reproduce_revision.py
+```
+
+These runs used a CPU. Compare rows only with other rows from the same machine: XGBoost multi-class
+scores differ slightly from the GPU results in `results/`.

@@ -1,0 +1,58 @@
+{
+ "dataset": "nsl_kdd",
+ "files": {
+  "nsl_test.csv": {
+   "rows_read": 22544,
+   "dropped_nan_inf": 0,
+   "dropped_duplicates": 0,
+   "dropped_nan_inf_by_label": {},
+   "rows_after_dedup": 22544
+  },
+  "nsl_train.csv": {
+   "rows_read": 125973,
+   "dropped_nan_inf": 0,
+   "dropped_duplicates": 0,
+   "dropped_nan_inf_by_label": {},
+   "rows_after_dedup": 125973
+  }
+ },
+ "natural_counts_after_dedup": {
+  "Benign": 77054,
+  "DoS": 53387,
+  "R2L": 3880,
+  "Probe": 14077,
+  "U2R": 119
+ },
+ "test_rows_removed_because_identical_to_train": 610,
+ "rows_conflicting_any_category": 196,
+ "rows_conflicting_benign_vs_attack": 196,
+ "conflicting_rows_by_category": {
+  "Benign": 98,
+  "R2L": 73,
+  "DoS": 23,
+  "Probe": 1,
+  "U2R": 1
+ },
+ "class_counts_before_conflict_drop": {
+  "Benign": 76967,
+  "DoS": 52987,
+  "Probe": 13954,
+  "R2L": 3880,
+  "U2R": 119
+ },
+ "conflict_policy": "binary",
+ "conflicting_rows_dropped": 196,
+ "merged_into_rare_attack": [],
+ "n_rows": 147711,
+ "n_numeric_features": 38,
+ "n_categorical_features": 3,
+ "class_counts_in_clean_file": {
+  "Benign": 76869,
+  "DoS": 52964,
+  "Probe": 13953,
+  "R2L": 3807,
+  "U2R": 118
+ },
+ "attack_share": 0.479598675792595,
+ "caps_used": null
+}

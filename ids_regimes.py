@@ -54,7 +54,7 @@ def load_synth(dataset: str, split: str, seed: int, method: str, classes: list[s
     for c in classes:
         f = os.path.join(d, f"{safe(c)}.parquet")
         (out.__setitem__(c, pd.read_parquet(f)) if os.path.exists(f) else missing.append(c))
-    if missing:
+    if not out:  # augmentation-only runs hold just the minority classes; build() fails if another is needed
         raise FileNotFoundError(f"{method} seed{seed}: missing synthetic classes {missing} in {d}")
     return out
 
